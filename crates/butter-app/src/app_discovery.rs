@@ -14,6 +14,19 @@ pub struct AppShortcut {
     pub path: PathBuf,
 }
 
+
+/// Produces a compact, Unicode-safe label for a dock button.
+#[must_use]
+pub fn button_label(name: &str) -> String {
+    let mut chars = name.chars();
+    let label: String = chars.by_ref().take(10).collect();
+    if chars.next().is_some() {
+        format!("{label}…")
+    } else {
+        label
+    }
+}
+
 /// Finds shortcuts in the current-user and all-users Start Menu folders.
 pub fn discover_start_menu_apps() -> Vec<AppShortcut> {
     let roots = [
@@ -110,6 +123,17 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn button_label_keeps_short_names_unchanged() {
+        assert_eq!(button_label("Terminal"), "Terminal");
+    }
+
+    #[test]
+    fn button_label_truncates_by_unicode_characters() {
+        assert_eq!(button_label("abcdefghijk"), "abcdefghij…");
+        assert_eq!(button_label("🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀"), "🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀…");
     }
 
     #[test]
