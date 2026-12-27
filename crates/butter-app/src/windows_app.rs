@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 
-use crate::app_discovery::{AppShortcut, discover_start_menu_apps};
+use crate::app_discovery::{AppShortcut, button_label, discover_start_menu_apps};
 use butter_core::{DockLayout, Rect};
 use windows::{
     Win32::{
@@ -49,7 +49,7 @@ pub fn run() -> windows::core::Result<()> {
         let class = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(window_proc),
-            hInstance: instance.into(),
+            hInstance: instance,
             hbrBackground: background,
             lpszClassName: WINDOW_CLASS,
             ..Default::default()
@@ -144,7 +144,7 @@ unsafe fn create_app_buttons(parent: HWND, instance: HINSTANCE) -> windows::core
                 BUTTON_WIDTH,
                 BUTTON_HEIGHT,
                 Some(parent),
-                Some(HMENU(id as isize)),
+                Some(HMENU(id as usize as *mut std::ffi::c_void)),
                 Some(instance),
                 None,
             )?;
@@ -152,16 +152,6 @@ unsafe fn create_app_buttons(parent: HWND, instance: HINSTANCE) -> windows::core
     }
 
     Ok(())
-}
-
-fn button_label(name: &str) -> String {
-    let mut chars = name.chars();
-    let label: String = chars.by_ref().take(10).collect();
-    if chars.next().is_some() {
-        format!("{label}…")
-    } else {
-        label
-    }
 }
 
 fn to_wide(value: &str) -> Vec<u16> {

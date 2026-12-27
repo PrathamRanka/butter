@@ -2,15 +2,50 @@ name: CI
 
 on:
     push:
-        branches: [main]
+        branches: ["**"]
     pull_request:
 
 permissions:
-    contents: read
+    contents: write
 
 jobs:
+    auto-format:
+        name: Auto-format and push fixes
+        runs-on: ubuntu-latest
+        outputs:
+            head_sha: ${{ steps.head.outputs.sha }}
+        steps:
+            - name: Checkout pushed branch
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+                  repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+                  token: ${{ secrets.GITHUB_TOKEN }}
+            - name: Ensure this branch is writable
+              if: github.event_name == 'pull_request'
+              env:
+                  HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+                  BASE_REPOSITORY: ${{ github.repository }}
+              run: |
+                  if [ "$HEAD_REPOSITORY" != "$BASE_REPOSITORY" ]; then
+                    echo "::error::Automatic formatting commits require a branch in the same repository. Fork PRs cannot be pushed using the repository token."
+                    exit 1
+                  fi
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            - name: Run automatic formatter
+              run: bash scripts/auto-format.sh
+            - name: Export formatted commit
+              id: head
+              run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
     rust:
         name: Rust (${{ matrix.os }})
+        needs: auto-format
         runs-on: ${{ matrix.os }}
         strategy:
             fail-fast: false
@@ -18,11 +53,13 @@ jobs:
                 os: [windows-latest, ubuntu-latest]
         steps:
             - uses: actions/checkout@v4
+              with:
+                  ref: ${{ needs.auto-format.outputs.head_sha }}
             - uses: dtolnay/rust-toolchain@stable
               with:
                   components: rustfmt, clippy
             - uses: Swatinem/rust-cache@v2
-            - name: Check formatting
+            - name: Verify formatting
               run: cargo fmt --all -- --check
             - name: Run tests
               run: cargo test --workspace
