@@ -144,7 +144,7 @@ unsafe fn create_app_buttons(parent: HWND, instance: HINSTANCE) -> windows::core
                 BUTTON_WIDTH,
                 BUTTON_HEIGHT,
                 Some(parent),
-                Some(HMENU(id as isize)),
+                Some(HMENU(id as usize as *mut std::ffi::c_void)),
                 Some(instance),
                 None,
             )?;
