@@ -16,6 +16,11 @@ if (-not (Get-Command bash -ErrorAction SilentlyContinue)) {
     throw "Git Bash is required to run the post-commit hook on Windows."
 }
 
+bash -lc "chmod +x .githooks/post-commit"
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not mark the post-commit hook as executable."
+}
+
 git config core.hooksPath .githooks
 if ($LASTEXITCODE -ne 0) {
     throw "Could not configure Git hooks."
