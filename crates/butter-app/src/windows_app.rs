@@ -121,10 +121,7 @@ fn fallback_apps() -> Vec<AppShortcut> {
     ]
 }
 
-unsafe fn create_app_buttons(
-    parent: HWND,
-    instance: HINSTANCE,
-) -> windows::core::Result<()> {
+unsafe fn create_app_buttons(parent: HWND, instance: HINSTANCE) -> windows::core::Result<()> {
     let apps = APP_SHORTCUTS.get().map_or(&[][..], Vec::as_slice);
     let count = apps.len() as i32;
     let total_width = count * BUTTON_WIDTH + count.saturating_sub(1) * BUTTON_GAP;
