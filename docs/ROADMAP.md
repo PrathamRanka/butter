@@ -15,11 +15,12 @@ This roadmap is the source of truth for planned product work and verified progre
 - [x] Start Menu shortcut discovery
 - [x] Click-to-launch for discovered shortcuts
 - [x] Fallback launch entries when no shortcuts are found
+- [x] Shell icon extraction for Start Menu shortcuts and icon buttons
+- [x] Rounded dock surface and evenly spaced app-icon buttons
 
 ### Remaining
 
-- [x] Shell icon extraction for Start Menu shortcuts and icon buttons
-- [ ] Custom dock surface styling and visual polish
+- [ ] Further custom control styling and visual polish
 - [ ] Running-app indicators and focus existing windows
 - [ ] Hover states and spring-based icon magnification
 - [ ] Window previews
