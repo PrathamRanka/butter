@@ -18,7 +18,8 @@ This roadmap is the source of truth for planned product work and verified progre
 
 ### Remaining
 
-- [ ] Custom icon rendering and visual styling
+- [x] Shell icon extraction for Start Menu shortcuts and icon buttons
+- [ ] Custom dock surface styling and visual polish
 - [ ] Running-app indicators and focus existing windows
 - [ ] Hover states and spring-based icon magnification
 - [ ] Window previews
