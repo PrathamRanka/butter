@@ -17,6 +17,7 @@ command -v npx >/dev/null 2>&1 || {
     exit 1
 }
 
+chmod +x .githooks/post-commit
 git config core.hooksPath .githooks
 echo "Butter post-commit formatter installed."
 echo "After each commit, committed Rust/Markdown/JSON/YAML files are checked and formatted."
