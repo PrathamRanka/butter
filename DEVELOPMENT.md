@@ -12,13 +12,13 @@ Do not describe planned work as implemented. In particular, custom icon renderin
 
 ## 2. Repository structure
 
-| Path | Responsibility |
-| --- | --- |
-| `crates/butter-core` | Platform-independent dock models, geometry, and unit tests. |
-| `crates/butter-app` | Desktop application entry point and Windows-specific application behavior. |
-| `docs/ROADMAP.md` | Product phases, current completion state, and planned work. |
-| `scripts/auto-format.sh` | Formatter invoked by GitHub Actions after pushes. |
-| `.github/workflows/ci.yml` | Automatic formatting and cross-platform Rust validation. |
+| Path                       | Responsibility                                                             |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `crates/butter-core`       | Platform-independent dock models, geometry, and unit tests.                |
+| `crates/butter-app`        | Desktop application entry point and Windows-specific application behavior. |
+| `docs/ROADMAP.md`          | Product phases, current completion state, and planned work.                |
+| `scripts/auto-format.sh`   | Formatter invoked by GitHub Actions after pushes.                          |
+| `.github/workflows/ci.yml` | Automatic formatting and cross-platform Rust validation.                   |
 
 This table is a starting map, not a substitute for inspecting the actual files. Update it when the repository structure changes.
 
@@ -36,6 +36,7 @@ Before changing a boundary, inspect the workspace manifests and all callers. Upd
 ## 4. Implementation standards
 
 ### Rust and dependencies
+
 - Use the workspace edition, MSRV, and dependency declarations in the current root `Cargo.toml`. Do not copy version assumptions from old notes.
 - Prefer straightforward, idiomatic Rust and the standard library.
 - Add dependencies only when they provide necessary functionality that existing dependencies cannot reasonably provide. Explain the need in the PR.
@@ -44,12 +45,14 @@ Before changing a boundary, inspect the workspace manifests and all callers. Upd
 - Keep changes scoped. Do not reformat or refactor unrelated code.
 
 ### Windows and unsafe code
+
 - Verify Windows API types, signatures, feature flags, ownership, and handle lifetimes against the current `windows` crate version.
 - Keep unsafe blocks narrow. Add a brief safety comment that states the invariant being relied on.
 - Check return values and propagate errors using the existing error conventions.
 - Do not claim runtime behavior is verified merely because the code compiles. Record manual Windows 11 testing separately.
 
 ### User experience
+
 - Preserve the taskbar and existing desktop behavior unless a roadmap-approved feature explicitly requires otherwise.
 - Keep interactions predictable and keyboard/accessibility behavior in mind.
 - Avoid adding UI states or settings that are not backed by working behavior.
@@ -84,6 +87,7 @@ cargo build --workspace
 Run them from the repository root. Use the current CI workflow as the final authority for the exact matrix and commands. CI currently validates the Rust workspace on Windows and Ubuntu after the automatic formatting job.
 
 For a Windows-specific change:
+
 - Confirm the Windows CI job compiles and passes.
 - Run the application and manually verify the affected behavior on Windows 11 when a Windows runtime is available.
 - State clearly when manual runtime testing was not performed.
@@ -116,4 +120,3 @@ Documentation is part of the implementation, not a later cleanup task.
 ## 9. Product phases
 
 The canonical phase list and item-level status live in [docs/ROADMAP.md](docs/ROADMAP.md). Use that file to select work and update progress. Do not silently reorder phases or mark future-phase work complete.
-

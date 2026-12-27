@@ -7,6 +7,7 @@ This roadmap is the source of truth for planned product work and verified progre
 **Goal:** deliver a useful, stable Windows 11 dock that coexists with the Windows taskbar.
 
 ### Completed
+
 - [x] Rust workspace and native Windows application entry point
 - [x] Frameless, always-on-top dock window prototype
 - [x] Platform-independent dock geometry model and unit tests
@@ -16,6 +17,7 @@ This roadmap is the source of truth for planned product work and verified progre
 - [x] Fallback launch entries when no shortcuts are found
 
 ### Remaining
+
 - [ ] Custom icon rendering and visual styling
 - [ ] Running-app indicators and focus existing windows
 - [ ] Hover states and spring-based icon magnification

@@ -14,12 +14,14 @@ Re-read the relevant files whenever the task or repository state changes. Treat 
 ## Non-negotiable rules
 
 ### Understand before editing
+
 - Inspect the current branch, working tree, relevant source files, tests, manifests, and callers before proposing a change.
 - Trace existing behavior end to end. Search for an existing implementation before adding another one.
 - Confirm the current public APIs, dependency versions, Rust toolchain, target platform, and CI commands from the repository.
 - Do not assume a planned feature exists. Verify it in code and describe missing behavior as missing.
 
 ### Keep the implementation small
+
 - Prefer the smallest correct change that solves the stated problem.
 - Do not add helper functions, wrappers, traits, modules, configuration layers, or dependencies without a concrete need. In particular, do not extract a one-use helper just to make code look abstract.
 - Reuse existing code and types. Do not copy-paste logic or create a second source of truth.
@@ -27,6 +29,7 @@ Re-read the relevant files whenever the task or repository state changes. Treat 
 - Keep names, types, and control flow clear. Optimize for maintainability, not minimum line count at the expense of clarity.
 
 ### Correctness and safety
+
 - Match the repository's Rust edition, MSRV, dependency versions, and established conventions.
 - Keep platform-specific code behind the appropriate platform boundary. Keep reusable behavior in `butter-core` when it is genuinely platform-independent.
 - Keep `unsafe` blocks as small as possible and document the safety invariant at the point of use.
@@ -35,6 +38,7 @@ Re-read the relevant files whenever the task or repository state changes. Treat 
 - Do not add a dependency when the standard library or an existing dependency is sufficient.
 
 ### Tests and documentation
+
 - Add or update focused tests for changed behavior, including edge cases and regressions.
 - Update the relevant documentation in the same change whenever behavior, architecture, setup, requirements, decisions, or roadmap status changes.
 - Every implementation commit must include the documentation update relevant to that commit. If no existing documentation is affected, add a concise note to the PR explaining why no documentation change is needed. Never change roadmap checkboxes without evidence.
@@ -42,6 +46,7 @@ Re-read the relevant files whenever the task or repository state changes. Treat 
 - Do not claim a feature, test, platform, or validation result that has not been verified.
 
 ### Delivery and CI
+
 - Follow the repository's current GitHub Actions workflow. GitHub Actions performs automatic formatting after pushes; do not add local hooks or a second formatter workflow.
 - Do not disable, weaken, skip, or bypass a failing check to make CI green. Fix the underlying issue.
 - Before requesting review, inspect the complete diff and run the relevant checks. CI must pass on the final commit.
@@ -52,6 +57,7 @@ Re-read the relevant files whenever the task or repository state changes. Treat 
 ## Required completion report
 
 When finishing a task, report:
+
 1. What changed and why.
 2. Tests and checks run, with actual results.
 3. CI status for the final commit.
