@@ -1,0 +1,52 @@
+name: Windows installer
+
+on:
+    pull_request:
+        paths:
+            - "installer/**"
+            - "scripts/test-installer.ps1"
+            - "crates/**"
+            - "Cargo.toml"
+            - "Cargo.lock"
+            - ".github/workflows/installer.yml"
+    push:
+        branches: ["main"]
+        paths:
+            - "installer/**"
+            - "scripts/test-installer.ps1"
+            - "crates/**"
+            - "Cargo.toml"
+            - "Cargo.lock"
+            - ".github/workflows/installer.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    package-and-smoke-test:
+        runs-on: windows-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - name: Build release executable
+              run: cargo build --release -p butter-app
+            - name: Install Inno Setup
+              run: choco install innosetup --yes --no-progress
+            - name: Build installer
+              shell: pwsh
+              run: |
+                  $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+                  if (-not (Test-Path $compiler)) {
+                    throw "Inno Setup compiler not found at $compiler"
+                  }
+                  & $compiler installer/Butter.iss
+                  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            - name: Test clean install and uninstall
+              shell: pwsh
+              run: ./scripts/test-installer.ps1 -InstallerPath ./dist/Butter-Setup-0.1.0-x64.exe
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: butter-windows-installer
+                  path: dist/Butter-Setup-0.1.0-x64.exe
+                  if-no-files-found: error
