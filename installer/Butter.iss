@@ -35,6 +35,3 @@ Name: "{autodesktop}\Butter"; Filename: "{app}\{#AppExeName}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Launch Butter"; Flags: postinstall nowait skipifsilent
-
-[UninstallDelete]
-; The user's preferences in %APPDATA%\Butter are intentionally preserved.
