@@ -1,27 +1,27 @@
 use std::sync::OnceLock;
 
-use crate::app_discovery::{discover_start_menu_apps, AppShortcut};
+use crate::app_discovery::{AppShortcut, discover_start_menu_apps};
 use butter_core::{DockLayout, Rect};
 use windows::{
-    core::{w, PCWSTR},
     Win32::{
         Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM},
         Graphics::Gdi::{
-            CreateSolidBrush, DeleteObject, GetMonitorInfoW, MonitorFromPoint, MONITORINFO,
-            MONITOR_DEFAULTTONEAREST,
+            CreateSolidBrush, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+            MonitorFromPoint,
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::{
             Shell::ShellExecuteW,
             WindowsAndMessaging::{
-                CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, PostQuitMessage,
-                RegisterClassW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, HMENU, MSG,
-                SW_SHOWNORMAL, SW_SHOWNOACTIVATE, WINDOW_EX_STYLE, WM_COMMAND, WM_DESTROY,
-                WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_TABSTOP,
-                WS_VISIBLE,
+                CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW, DispatchMessageW,
+                GetMessageW, HMENU, MSG, PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE,
+                SW_SHOWNORMAL, ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WM_COMMAND,
+                WM_DESTROY, WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+                WS_TABSTOP, WS_VISIBLE,
             },
         },
     },
+    core::{PCWSTR, w},
 };
 
 const WINDOW_CLASS: windows::core::PCWSTR = w!("ButterDockWindow");
