@@ -14,7 +14,6 @@ pub struct AppShortcut {
     pub path: PathBuf,
 }
 
-
 /// Produces a compact, Unicode-safe label for a dock button.
 #[must_use]
 pub fn button_label(name: &str) -> String {
@@ -133,7 +132,10 @@ mod tests {
     #[test]
     fn button_label_truncates_by_unicode_characters() {
         assert_eq!(button_label("abcdefghijk"), "abcdefghij…");
-        assert_eq!(button_label("🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀"), "🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀…");
+        assert_eq!(
+            button_label("🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀"),
+            "🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀…"
+        );
     }
 
     #[test]
