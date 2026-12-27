@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The formatter creates a follow-up commit. Do not run recursively for that commit.
+if [[ "${BUTTER_AUTOFORMAT_RUNNING:-0}" == "1" ]]; then
+    exit 0
+fi
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+# Only inspect files included in the commit that just completed.
+mapfile -d '' committed_files < <(git diff-tree --root --no-commit-id --name-only -r -z HEAD)
+format_files=()
+
+for file in "${committed_files[@]}"; do
+    [[ -f "$file" ]] || continue
+
+    case "$file" in
+        *.rs|*.md|*.json|*.yml|*.yaml)
+            # Do not overwrite edits made after the commit to the same file.
+            if ! git diff --quiet HEAD -- "$file"; then
+                echo "warning: skipping $file because it has uncommitted changes." >&2
+                continue
+            fi
+            format_files+=("$file")
+            ;;
+    esac
+done
+
+(("${#format_files[@]}" == 0)) && exit 0
+
+format_failed=0
+for file in "${format_files[@]}"; do
+    case "$file" in
+        *.rs)
+            if ! command -v rustfmt >/dev/null 2>&1; then
+                echo "error: rustfmt is required. Install it with: rustup component add rustfmt" >&2
+                exit 1
+            fi
+            rustfmt --edition 2024 "$file" || format_failed=1
+            ;;
+        *.md|*.json|*.yml|*.yaml)
+            if ! command -v npx >/dev/null 2>&1; then
+                echo "error: Node.js/npm is required. Install Node.js and retry." >&2
+                exit 1
+            fi
+            npx --yes prettier@3.5.3 --write "$file" || format_failed=1
+            ;;
+    esac
+done
+
+if ((format_failed != 0)); then
+    echo "error: automatic formatting failed; fix the reported formatter errors manually." >&2
+    exit 1
+fi
+
+changed_files=()
+for file in "${format_files[@]}"; do
+    if ! git diff --quiet -- "$file"; then
+        changed_files+=("$file")
+    fi
+done
+
+(("${#changed_files[@]}" == 0)) && exit 0
+
+echo "Formatting committed files. Creating a follow-up formatting commit..."
+BUTTER_AUTOFORMAT_RUNNING=1 git -c core.hooksPath=.githooks commit --only -m "style: auto-format committed files" -- "${changed_files[@]}"
