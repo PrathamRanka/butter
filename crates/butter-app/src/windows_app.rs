@@ -1,8 +1,4 @@
-use std::{
-    fs,
-    path::PathBuf,
-    sync::OnceLock,
-};
+use std::{fs, path::PathBuf, sync::OnceLock};
 
 use crate::app_discovery::{AppShortcut, button_label, discover_start_menu_apps};
 use butter_core::{DockLayout, DockMetrics, DockPreferences, Rect};
@@ -23,10 +19,10 @@ use windows::{
             WindowsAndMessaging::{
                 BM_SETIMAGE, BS_ICON, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW,
                 DestroyIcon, DispatchMessageW, GetForegroundWindow, GetMessageW, HICON, HMENU,
-                IMAGE_ICON, MSG, PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE,
-                SW_SHOWNORMAL, SendMessageW, ShowWindow, TranslateMessage, WINDOW_EX_STYLE,
-                WINDOW_STYLE, WM_COMMAND, WM_DESTROY, WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW,
-                WS_EX_TOPMOST, WS_POPUP, WS_TABSTOP, WS_VISIBLE,
+                IMAGE_ICON, MSG, PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
+                SendMessageW, ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE,
+                WM_COMMAND, WM_DESTROY, WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+                WS_POPUP, WS_TABSTOP, WS_VISIBLE,
             },
         },
     },
