@@ -16,5 +16,4 @@ jobs:
             - uses: actions/setup-node@v4
               with:
                   node-version: 22
-            - run: npx --yes prettier@3.5.3 --write "**/*.{md,json,yml,yaml}"
             - run: npx --yes prettier@3.5.3 --check "**/*.{md,json,yml,yaml}"
