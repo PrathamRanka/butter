@@ -47,21 +47,14 @@ impl DockPreferences {
     pub fn ordered_apps<'a>(&self, discovered: &'a [String]) -> Vec<&'a str> {
         let mut ordered: Vec<&str> = Vec::with_capacity(discovered.len());
         for saved in &self.app_order {
-            if let Some(app) = discovered
-                .iter()
-                .find(|app| app.eq_ignore_ascii_case(saved))
-                && !ordered
-                    .iter()
-                    .any(|existing| existing.eq_ignore_ascii_case(app))
-            {
-                ordered.push(app.as_str());
+            if let Some(app) = discovered.iter().find(|app| app.eq_ignore_ascii_case(saved)) {
+                if !ordered.iter().any(|existing| existing.eq_ignore_ascii_case(app)) {
+                    ordered.push(app.as_str());
+                }
             }
         }
         for app in discovered {
-            if !ordered
-                .iter()
-                .any(|existing| existing.eq_ignore_ascii_case(app))
-            {
+            if !ordered.iter().any(|existing| existing.eq_ignore_ascii_case(app)) {
                 ordered.push(app.as_str());
             }
         }
@@ -81,21 +74,17 @@ mod tests {
     #[test]
     fn rejects_invalid_insets_and_duplicate_names() {
         for edge_inset in [f32::NAN, f32::INFINITY, -1.0, 257.0] {
-            assert!(
-                !DockPreferences {
-                    edge_inset,
-                    ..DockPreferences::default()
-                }
-                .is_valid()
-            );
-        }
-        assert!(
-            !DockPreferences {
-                app_order: vec!["Editor".into(), "editor".into()],
+            assert!(!DockPreferences {
+                edge_inset,
                 ..DockPreferences::default()
             }
-            .is_valid()
-        );
+            .is_valid());
+        }
+        assert!(!DockPreferences {
+            app_order: vec!["Editor".into(), "editor".into()],
+            ..DockPreferences::default()
+        }
+        .is_valid());
     }
 
     #[test]
