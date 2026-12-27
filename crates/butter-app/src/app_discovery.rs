@@ -137,8 +137,10 @@ mod tests {
     #[test]
     fn de_duplicates_names_case_insensitively() {
         let directory = TestDirectory::new();
+        let nested = directory.path().join("Utilities");
+        fs::create_dir_all(&nested).unwrap();
         fs::write(directory.path().join("Browser.lnk"), []).unwrap();
-        fs::write(directory.path().join("browser.lnk"), []).unwrap();
+        fs::write(nested.join("browser.lnk"), []).unwrap();
 
         let apps = discover_from_roots([directory.path().to_path_buf()]);
 
