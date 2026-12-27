@@ -6,9 +6,9 @@ This guide describes how to make changes to the current Butter codebase. Read it
 
 Butter is a native Windows 11 floating dock built in Rust. It is designed to run alongside the Windows taskbar without hiding, replacing, or modifying it.
 
-The current Phase 1 prototype creates a frameless, always-on-top dock, discovers Start Menu shortcuts, and launches them through the Windows shell. A small fallback set is used when shortcut discovery returns no entries. The current UI uses native Windows buttons.
+The current Phase 1 prototype creates a frameless, always-on-top dock, discovers Start Menu shortcuts, and launches them through the Windows shell. A small fallback set is used when shortcut discovery returns no entries. The current UI uses native Windows buttons with icons extracted from each Start Menu shortcut through the Windows Shell. If icon extraction fails, the button falls back to its text label.
 
-Do not describe planned work as implemented. In particular, custom icon rendering, running-app indicators, hover magnification, window previews, drag reordering, persisted settings, and multi-monitor support remain roadmap items until the code and tests prove otherwise.
+Do not describe planned work as implemented. In particular, custom dock surface styling, running-app indicators, hover magnification, window previews, drag reordering, persisted settings, and multi-monitor support remain roadmap items until the code and tests prove otherwise.
 
 ## 2. Repository structure
 

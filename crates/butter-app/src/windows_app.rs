@@ -9,13 +9,18 @@ use windows::{
             CreateSolidBrush, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO,
             MonitorFromPoint,
         },
-        System::LibraryLoader::GetModuleHandleW,
+        Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES,
+        System::{
+            Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
+            LibraryLoader::GetModuleHandleW,
+        },
         UI::{
-            Shell::ShellExecuteW,
+            Shell::{SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGetFileInfoW, ShellExecuteW},
             WindowsAndMessaging::{
-                CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW, DispatchMessageW,
-                GetMessageW, HMENU, MSG, PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE,
-                SW_SHOWNORMAL, ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WM_COMMAND,
+                BM_SETIMAGE, BS_ICON, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW,
+                DestroyIcon, DispatchMessageW, GetMessageW, HICON, HMENU, IMAGE_ICON, MSG,
+                PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SendMessageW,
+                ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_COMMAND,
                 WM_DESTROY, WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
                 WS_TABSTOP, WS_VISIBLE,
             },
@@ -27,9 +32,8 @@ use windows::{
 const WINDOW_CLASS: windows::core::PCWSTR = w!("ButterDockWindow");
 const WINDOW_TITLE: windows::core::PCWSTR = w!("Butter");
 const BUTTON_ID_START: u16 = 1;
-const BUTTON_WIDTH: i32 = 72;
-const BUTTON_HEIGHT: i32 = 48;
-const BUTTON_GAP: i32 = 8;
+const BUTTON_SIZE: i32 = 64;
+const BUTTON_GAP: i32 = 12;
 const DOCK_WIDTH: i32 = 560;
 
 static APP_SHORTCUTS: OnceLock<Vec<AppShortcut>> = OnceLock::new();
@@ -89,7 +93,8 @@ pub fn run() -> windows::core::Result<()> {
             None,
         )?;
 
-        create_app_buttons(hwnd, instance)?;
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+        let icons = create_app_buttons(hwnd, instance)?;
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
 
         let mut message = MSG::default();
@@ -98,6 +103,10 @@ pub fn run() -> windows::core::Result<()> {
             DispatchMessageW(&message);
         }
 
+        for icon in icons {
+            let _ = DestroyIcon(icon);
+        }
+        CoUninitialize();
         let _ = DeleteObject(background.into());
     }
 
@@ -121,39 +130,79 @@ fn fallback_apps() -> Vec<AppShortcut> {
     ]
 }
 
-unsafe fn create_app_buttons(parent: HWND, instance: HINSTANCE) -> windows::core::Result<()> {
+unsafe fn create_app_buttons(
+    parent: HWND,
+    instance: HINSTANCE,
+) -> windows::core::Result<Vec<HICON>> {
     let apps = APP_SHORTCUTS.get().map_or(&[][..], Vec::as_slice);
     let count = apps.len() as i32;
-    let total_width = count * BUTTON_WIDTH + count.saturating_sub(1) * BUTTON_GAP;
+    let total_width = count * BUTTON_SIZE + count.saturating_sub(1) * BUTTON_GAP;
     let start_x = (DOCK_WIDTH - total_width) / 2;
+    let mut icons = Vec::with_capacity(apps.len());
 
     for (index, app) in apps.iter().enumerate() {
         let id = BUTTON_ID_START + index as u16;
         let label = button_label(&app.name);
         let label_wide = to_wide(&label);
-
-        // Each button is a standard child control. Windows owns its HWND after creation.
-        unsafe {
+        let icon_path = to_wide(&app.path.to_string_lossy());
+        let mut file_info = SHFILEINFOW::default();
+        let icon = unsafe {
+            if SHGetFileInfoW(
+                PCWSTR(icon_path.as_ptr()),
+                FILE_FLAGS_AND_ATTRIBUTES(0),
+                Some(&mut file_info),
+                std::mem::size_of::<SHFILEINFOW>() as u32,
+                SHGFI_ICON | SHGFI_LARGEICON,
+            ) != 0
+                && !file_info.hIcon.is_invalid()
+            {
+                Some(file_info.hIcon)
+            } else {
+                None
+            }
+        };
+        let style = WS_CHILD
+            | WS_VISIBLE
+            | WS_TABSTOP
+            | if icon.is_some() {
+                WINDOW_STYLE(BS_ICON as u32)
+            } else {
+                WINDOW_STYLE(0)
+            };
+        let button = unsafe {
             CreateWindowExW(
                 WINDOW_EX_STYLE::default(),
                 w!("BUTTON"),
-                PCWSTR(label_wide.as_ptr()),
-                WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-                start_x + index as i32 * (BUTTON_WIDTH + BUTTON_GAP),
-                14,
-                BUTTON_WIDTH,
-                BUTTON_HEIGHT,
+                if icon.is_some() {
+                    PCWSTR::null()
+                } else {
+                    PCWSTR(label_wide.as_ptr())
+                },
+                style,
+                start_x + index as i32 * (BUTTON_SIZE + BUTTON_GAP),
+                6,
+                BUTTON_SIZE,
+                BUTTON_SIZE,
                 Some(parent),
                 Some(HMENU(id as usize as *mut std::ffi::c_void)),
                 Some(instance),
                 None,
-            )?;
+            )?
+        };
+        if let Some(icon) = icon {
+            unsafe {
+                SendMessageW(
+                    button,
+                    BM_SETIMAGE,
+                    Some(WPARAM(IMAGE_ICON.0 as usize)),
+                    Some(LPARAM(icon.0 as isize)),
+                );
+            }
+            icons.push(icon);
         }
     }
-
-    Ok(())
+    Ok(icons)
 }
-
 fn to_wide(value: &str) -> Vec<u16> {
     value.encode_utf16().chain(std::iter::once(0)).collect()
 }
