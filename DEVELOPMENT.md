@@ -18,6 +18,7 @@ Still incomplete: live running-app detection and focus, hover magnification, pre
 - Keep unsafe blocks narrow and document their safety invariants.
 - Check return values and report failures explicitly.
 - Preserve the Windows taskbar and existing desktop behavior.
+- Check `ShellExecuteW` return values and surface launch failures to the user; do not silently discard shell errors.
 - Update documentation in the same change as user-visible behavior or architecture changes.
 
 ## Development lifecycle

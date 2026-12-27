@@ -20,9 +20,9 @@ use windows::{
                 BM_SETIMAGE, BS_ICON, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW,
                 DestroyIcon, DispatchMessageW, GetForegroundWindow, GetMessageW, HICON, HMENU,
                 IMAGE_ICON, MSG, PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
-                SendMessageW, ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE,
-                WM_COMMAND, WM_DESTROY, WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-                WS_POPUP, WS_TABSTOP, WS_VISIBLE,
+                SendMessageW, ShowWindow, TranslateMessage, MB_ICONERROR, MB_OK, MessageBoxW,
+                WINDOW_EX_STYLE, WINDOW_STYLE, WM_COMMAND, WM_DESTROY, WNDCLASSW, WS_CHILD,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_TABSTOP, WS_VISIBLE,
             },
         },
     },
@@ -325,7 +325,7 @@ unsafe extern "system" fn window_proc(
                 let path = to_wide(&app.path.to_string_lossy());
                 // ShellExecuteW opens the Start Menu shortcut using the registered handler.
                 unsafe {
-                    let _ = ShellExecuteW(
+                    let result = ShellExecuteW(
                         Some(hwnd),
                         w!("open"),
                         PCWSTR(path.as_ptr()),
@@ -333,6 +333,22 @@ unsafe extern "system" fn window_proc(
                         PCWSTR::null(),
                         SW_SHOWNORMAL,
                     );
+                    // ShellExecuteW reports launch failures using values at or below 32.
+                    // Keep the failure visible instead of silently swallowing a broken shortcut.
+                    if (result.0 as isize) <= 32 {
+                        let message = format!(
+                            "Windows could not open {} (ShellExecute error {}).",
+                            app.name, result.0 as usize
+                        );
+                        let message_wide = to_wide(&message);
+                        let title_wide = to_wide("Butter");
+                        let _ = MessageBoxW(
+                            Some(hwnd),
+                            PCWSTR(message_wide.as_ptr()),
+                            PCWSTR(title_wide.as_ptr()),
+                            MB_OK | MB_ICONERROR,
+                        );
+                    }
                 }
             }
             LRESULT(0)
