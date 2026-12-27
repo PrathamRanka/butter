@@ -6,8 +6,8 @@ use windows::{
     Win32::{
         Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM},
         Graphics::Gdi::{
-            CreateSolidBrush, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-            MonitorFromPoint,
+            CreateRoundRectRgn, CreateSolidBrush, DeleteObject, GetMonitorInfoW,
+            MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, SetWindowRgn,
         },
         Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES,
         System::{
@@ -35,6 +35,7 @@ const BUTTON_ID_START: u16 = 1;
 const BUTTON_SIZE: i32 = 64;
 const BUTTON_GAP: i32 = 12;
 const DOCK_WIDTH: i32 = 560;
+const DOCK_CORNER_RADIUS: i32 = 24;
 
 static APP_SHORTCUTS: OnceLock<Vec<AppShortcut>> = OnceLock::new();
 
@@ -92,6 +93,20 @@ pub fn run() -> windows::core::Result<()> {
             Some(instance),
             None,
         )?;
+
+        // SetWindowRgn takes ownership of the region after a successful call.
+        let region = CreateRoundRectRgn(
+            0,
+            0,
+            DOCK_WIDTH,
+            dock.height.round() as i32,
+            DOCK_CORNER_RADIUS * 2,
+            DOCK_CORNER_RADIUS * 2,
+        );
+        if region.is_invalid() || SetWindowRgn(hwnd, Some(region), true) == 0 {
+            let _ = DeleteObject(region.into());
+            return Err(windows::core::Error::from_win32());
+        }
 
         CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
         let icons = create_app_buttons(hwnd, instance)?;
@@ -203,6 +218,7 @@ unsafe fn create_app_buttons(
     }
     Ok(icons)
 }
+
 fn to_wide(value: &str) -> Vec<u16> {
     value.encode_utf16().chain(std::iter::once(0)).collect()
 }
