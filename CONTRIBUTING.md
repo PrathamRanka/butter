@@ -1,8 +1,21 @@
 # Contributing
 
+## Before you start
+
+Read [AGENTS.md](AGENTS.md), [DEVELOPMENT.md](DEVELOPMENT.md), and [docs/ROADMAP.md](docs/ROADMAP.md) before changing code. Inspect the current implementation and CI workflow. Do not rely on stale assumptions or mark planned behavior as implemented.
+
 ## Pull requests
 
-Keep PRs focused. Describe user-visible behavior, add tests for logic changes, update docs when behavior or architecture changes, and provide evidence for platform-specific behavior. Do not claim Windows behavior is verified unless tested on Windows.
+Keep PRs focused. Describe the user problem, scope, and acceptance criteria. Add tests for logic changes, update relevant documentation in the same change, and provide evidence for platform-specific behavior. Do not claim Windows runtime behavior is verified unless it was tested on Windows 11.
+
+Before requesting review:
+
+- Inspect the complete diff and remove unrelated changes.
+- Run the relevant formatting, test, lint, and build checks.
+- Confirm required GitHub Actions checks pass on the final commit.
+- State any checks that could not run and any manual testing that remains.
+
+Do not disable or weaken a check to make CI pass. See [DEVELOPMENT.md](DEVELOPMENT.md) for the full development lifecycle and validation rules.
 
 ## Automatic formatting
 
