@@ -83,7 +83,7 @@ impl DockLayout {
         let y = match self.position {
             DockPosition::Bottom => {
                 work_area.y + work_area.height - self.metrics.height - self.metrics.edge_inset
-            },
+            }
             DockPosition::Top => work_area.y + self.metrics.edge_inset,
         };
         Some(Rect {
