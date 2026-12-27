@@ -18,9 +18,9 @@ use windows::{
             Shell::{SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGetFileInfoW, ShellExecuteW},
             WindowsAndMessaging::{
                 BM_SETIMAGE, BS_ICON, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW,
-                DestroyIcon, DispatchMessageW, GetMessageW, HMENU, IMAGE_ICON, MSG,
+                DestroyIcon, DispatchMessageW, GetMessageW, HICON, HMENU, IMAGE_ICON, MSG,
                 PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SendMessageW,
-                ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WM_COMMAND, WM_DESTROY, WNDCLASSW,
+                ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_COMMAND, WM_DESTROY, WNDCLASSW,
                 WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_TABSTOP, WS_VISIBLE,
             },
         },
@@ -92,7 +92,7 @@ pub fn run() -> windows::core::Result<()> {
             None,
         )?;
 
-        CoInitializeEx(None, COINIT_APARTMENTTHREADED)?;
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
         let icons = create_app_buttons(hwnd, instance)?;
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
 
@@ -132,7 +132,7 @@ fn fallback_apps() -> Vec<AppShortcut> {
 unsafe fn create_app_buttons(
     parent: HWND,
     instance: HINSTANCE,
-) -> windows::core::Result<Vec<windows::Win32::Foundation::HICON>> {
+) -> windows::core::Result<Vec<HICON>> {
     let apps = APP_SHORTCUTS.get().map_or(&[][..], Vec::as_slice);
     let count = apps.len() as i32;
     let total_width = count * BUTTON_SIZE + count.saturating_sub(1) * BUTTON_GAP;
@@ -164,9 +164,9 @@ unsafe fn create_app_buttons(
             | WS_VISIBLE
             | WS_TABSTOP
             | if icon.is_some() {
-                BS_ICON
+                WINDOW_STYLE(BS_ICON as u32)
             } else {
-                Default::default()
+                WINDOW_STYLE(0)
             };
         let button = unsafe {
             CreateWindowExW(
@@ -193,8 +193,8 @@ unsafe fn create_app_buttons(
                 SendMessageW(
                     button,
                     BM_SETIMAGE,
-                    WPARAM(IMAGE_ICON as usize),
-                    LPARAM(icon.0 as isize),
+                    Some(WPARAM(IMAGE_ICON.0 as usize)),
+                    Some(LPARAM(icon.0 as isize)),
                 );
             }
             icons.push(icon);
