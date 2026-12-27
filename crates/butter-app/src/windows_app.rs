@@ -1,6 +1,9 @@
+use std::sync::OnceLock;
+
+use crate::app_discovery::{discover_start_menu_apps, AppShortcut};
 use butter_core::{DockLayout, Rect};
 use windows::{
-    core::w,
+    core::{w, PCWSTR},
     Win32::{
         Foundation::{HWND, LPARAM, LRESULT, WPARAM},
         Graphics::Gdi::{
@@ -8,24 +11,41 @@ use windows::{
             MONITOR_DEFAULTTONEAREST,
         },
         System::LibraryLoader::GetModuleHandleW,
-        UI::WindowsAndMessaging::{
-            CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, PostQuitMessage,
-            RegisterClassW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, MSG,
-            SW_SHOWNOACTIVATE, WINDOW_EX_STYLE, WM_DESTROY, WNDCLASSW, WS_EX_LAYERED,
-            WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+        UI::{
+            Shell::ShellExecuteW,
+            WindowsAndMessaging::{
+                CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, PostQuitMessage,
+                RegisterClassW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, HMENU, MSG,
+                SW_SHOWNORMAL, SW_SHOWNOACTIVATE, WINDOW_EX_STYLE, WM_COMMAND, WM_DESTROY,
+                WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_TABSTOP,
+                WS_VISIBLE,
+            },
         },
     },
 };
 
 const WINDOW_CLASS: windows::core::PCWSTR = w!("ButterDockWindow");
 const WINDOW_TITLE: windows::core::PCWSTR = w!("Butter");
+const BUTTON_ID_START: u16 = 1;
+const BUTTON_WIDTH: i32 = 72;
+const BUTTON_HEIGHT: i32 = 48;
+const BUTTON_GAP: i32 = 8;
+const DOCK_WIDTH: i32 = 560;
+
+static APP_SHORTCUTS: OnceLock<Vec<AppShortcut>> = OnceLock::new();
 
 pub fn run() -> windows::core::Result<()> {
-    // The brush and registered class live for the process lifetime. The brush is released
-    // after the window message loop exits.
+    let mut apps = discover_start_menu_apps();
+    if apps.is_empty() {
+        apps = fallback_apps();
+    }
+    let _ = APP_SHORTCUTS.set(apps);
+
+    // The background brush and registered window class are process-lifetime resources.
+    // The brush is released after the message loop exits.
     unsafe {
         let instance = GetModuleHandleW(None)?;
-        let background = CreateSolidBrush(windows::Win32::Foundation::COLORREF(0x001d1d1d));
+        let background = CreateSolidBrush(windows::Win32::Foundation::COLORREF(0x00221f2d));
         let class = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(window_proc),
@@ -55,19 +75,21 @@ pub fn run() -> windows::core::Result<()> {
             .ok_or_else(windows::core::Error::from_win32)?;
 
         let hwnd = CreateWindowExW(
-            WINDOW_EX_STYLE(WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0 | WS_EX_LAYERED.0),
+            WINDOW_EX_STYLE(WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0),
             WINDOW_CLASS,
             WINDOW_TITLE,
             WS_POPUP,
             dock.x.round() as i32,
             dock.y.round() as i32,
-            dock.width.round() as i32,
+            DOCK_WIDTH,
             dock.height.round() as i32,
             HWND::default(),
             None,
             instance,
             None,
         )?;
+
+        create_app_buttons(hwnd, instance)?;
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
 
         let mut message = MSG::default();
@@ -75,10 +97,78 @@ pub fn run() -> windows::core::Result<()> {
             let _ = TranslateMessage(&message);
             DispatchMessageW(&message);
         }
+
         let _ = DeleteObject(background.into());
     }
 
     Ok(())
+}
+
+fn fallback_apps() -> Vec<AppShortcut> {
+    vec![
+        AppShortcut {
+            name: "Explorer".to_owned(),
+            path: "explorer.exe".into(),
+        },
+        AppShortcut {
+            name: "Notepad".to_owned(),
+            path: "notepad.exe".into(),
+        },
+        AppShortcut {
+            name: "Terminal".to_owned(),
+            path: "wt.exe".into(),
+        },
+    ]
+}
+
+unsafe fn create_app_buttons(
+    parent: HWND,
+    instance: windows::Win32::Foundation::HINSTANCE,
+) -> windows::core::Result<()> {
+    let apps = APP_SHORTCUTS.get().map_or(&[][..], Vec::as_slice);
+    let count = apps.len() as i32;
+    let total_width = count * BUTTON_WIDTH + count.saturating_sub(1) * BUTTON_GAP;
+    let start_x = (DOCK_WIDTH - total_width) / 2;
+
+    for (index, app) in apps.iter().enumerate() {
+        let id = BUTTON_ID_START + index as u16;
+        let label = button_label(&app.name);
+        let label_wide = to_wide(&label);
+
+        // Each button is a standard child control. Windows owns its HWND after creation.
+        unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("BUTTON"),
+                PCWSTR(label_wide.as_ptr()),
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                start_x + index as i32 * (BUTTON_WIDTH + BUTTON_GAP),
+                14,
+                BUTTON_WIDTH,
+                BUTTON_HEIGHT,
+                parent,
+                Some(HMENU(id as isize)),
+                instance,
+                None,
+            )?;
+        }
+    }
+
+    Ok(())
+}
+
+fn button_label(name: &str) -> String {
+    let mut chars = name.chars();
+    let label: String = chars.by_ref().take(10).collect();
+    if chars.next().is_some() {
+        format!("{label}…")
+    } else {
+        label
+    }
+}
+
+fn to_wide(value: &str) -> Vec<u16> {
+    value.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
 fn monitor_work_area(
@@ -89,7 +179,7 @@ fn monitor_work_area(
         ..Default::default()
     };
 
-    // `monitor` is a valid handle returned by MonitorFromPoint above.
+    // monitor is a valid handle returned by MonitorFromPoint above.
     unsafe {
         GetMonitorInfoW(monitor, &mut info).ok()?;
     }
@@ -104,14 +194,29 @@ unsafe extern "system" fn window_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     match message {
+        WM_COMMAND => {
+            let control_id = (wparam.0 & 0xffff) as u16;
+            let index = control_id.saturating_sub(BUTTON_ID_START) as usize;
+            if let Some(app) = APP_SHORTCUTS.get().and_then(|apps| apps.get(index)) {
+                let path = to_wide(&app.path.to_string_lossy());
+                // ShellExecuteW opens the Start Menu shortcut using the registered handler.
+                unsafe {
+                    let _ = ShellExecuteW(
+                        hwnd,
+                        w!("open"),
+                        PCWSTR(path.as_ptr()),
+                        PCWSTR::null(),
+                        PCWSTR::null(),
+                        SW_SHOWNORMAL,
+                    );
+                }
+            }
+            LRESULT(0)
+        }
         WM_DESTROY => {
-            // Posting WM_QUIT terminates this thread's message loop.
             unsafe { PostQuitMessage(0) };
             LRESULT(0)
         }
-        _ => {
-            // Delegate unhandled messages to the system default procedure.
-            unsafe { DefWindowProcW(hwnd, message, wparam, lparam) }
-        }
+        _ => unsafe { DefWindowProcW(hwnd, message, wparam, lparam) },
     }
 }
