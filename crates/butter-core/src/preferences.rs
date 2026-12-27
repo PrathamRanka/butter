@@ -1,7 +1,7 @@
 //! Validated, platform-independent dock preferences.
 
-use serde::{Deserialize, Serialize};
 use crate::layout::DockPosition;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -13,7 +13,11 @@ pub struct DockPreferences {
 
 impl Default for DockPreferences {
     fn default() -> Self {
-        Self { app_order: Vec::new(), position: DockPosition::Bottom, edge_inset: 18.0 }
+        Self {
+            app_order: Vec::new(),
+            position: DockPosition::Bottom,
+            edge_inset: 18.0,
+        }
     }
 }
 
@@ -24,12 +28,16 @@ impl DockPreferences {
             && (0.0..=256.0).contains(&self.edge_inset)
             && self.app_order.iter().all(|name| !name.trim().is_empty())
             && self.app_order.iter().enumerate().all(|(index, name)| {
-                !self.app_order[..index].iter().any(|previous| previous.eq_ignore_ascii_case(name))
+                !self.app_order[..index]
+                    .iter()
+                    .any(|previous| previous.eq_ignore_ascii_case(name))
             })
     }
 
     pub fn move_app(&mut self, from: usize, to: usize) -> bool {
-        if from >= self.app_order.len() || to >= self.app_order.len() { return false; }
+        if from >= self.app_order.len() || to >= self.app_order.len() {
+            return false;
+        }
         let app = self.app_order.remove(from);
         self.app_order.insert(to, app);
         true
@@ -39,14 +47,21 @@ impl DockPreferences {
     pub fn ordered_apps<'a>(&self, discovered: &'a [String]) -> Vec<&'a str> {
         let mut ordered: Vec<&str> = Vec::with_capacity(discovered.len());
         for saved in &self.app_order {
-            if let Some(app) = discovered.iter().find(|app| app.eq_ignore_ascii_case(saved))
-                && !ordered.iter().any(|existing| existing.eq_ignore_ascii_case(app))
+            if let Some(app) = discovered
+                .iter()
+                .find(|app| app.eq_ignore_ascii_case(saved))
+                && !ordered
+                    .iter()
+                    .any(|existing| existing.eq_ignore_ascii_case(app))
             {
                 ordered.push(app.as_str());
             }
         }
         for app in discovered {
-            if !ordered.iter().any(|existing| existing.eq_ignore_ascii_case(app)) {
+            if !ordered
+                .iter()
+                .any(|existing| existing.eq_ignore_ascii_case(app))
+            {
                 ordered.push(app.as_str());
             }
         }
@@ -66,12 +81,21 @@ mod tests {
     #[test]
     fn rejects_invalid_insets_and_duplicate_names() {
         for edge_inset in [f32::NAN, f32::INFINITY, -1.0, 257.0] {
-            assert!(!DockPreferences { edge_inset, ..DockPreferences::default() }.is_valid());
+            assert!(
+                !DockPreferences {
+                    edge_inset,
+                    ..DockPreferences::default()
+                }
+                .is_valid()
+            );
         }
-        assert!(!DockPreferences {
-            app_order: vec!["Editor".into(), "editor".into()],
-            ..DockPreferences::default()
-        }.is_valid());
+        assert!(
+            !DockPreferences {
+                app_order: vec!["Editor".into(), "editor".into()],
+                ..DockPreferences::default()
+            }
+            .is_valid()
+        );
     }
 
     #[test]
@@ -92,6 +116,9 @@ mod tests {
             ..DockPreferences::default()
         };
         let apps = vec!["Browser".into(), "Editor".into(), "Terminal".into()];
-        assert_eq!(preferences.ordered_apps(&apps), ["Terminal", "Browser", "Editor"]);
+        assert_eq!(
+            preferences.ordered_apps(&apps),
+            ["Terminal", "Browser", "Editor"]
+        );
     }
 }
