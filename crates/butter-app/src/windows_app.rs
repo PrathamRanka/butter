@@ -15,7 +15,7 @@ use windows::{
             LibraryLoader::GetModuleHandleW,
         },
         UI::{
-            Shell::{SHFILEINFOW, SHGFI_ICON, SHGFI_SMALLICON, SHGetFileInfoW, ShellExecuteW},
+            Shell::{SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGetFileInfoW, ShellExecuteW},
             WindowsAndMessaging::{
                 BM_SETIMAGE, BS_ICON, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW,
                 DestroyIcon, DispatchMessageW, GetMessageW, HMENU, IMAGE_ICON, MSG,
@@ -151,7 +151,7 @@ unsafe fn create_app_buttons(
                 FILE_FLAGS_AND_ATTRIBUTES(0),
                 Some(&mut file_info),
                 std::mem::size_of::<SHFILEINFOW>() as u32,
-                SHGFI_ICON | SHGFI_SMALLICON,
+                SHGFI_ICON | SHGFI_LARGEICON,
             ) != 0
                 && !file_info.hIcon.is_invalid()
             {
