@@ -10,15 +10,18 @@ use windows::{
             MonitorFromPoint,
         },
         Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES,
-        System::{Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED}, LibraryLoader::GetModuleHandleW},
+        System::{
+            Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
+            LibraryLoader::GetModuleHandleW,
+        },
         UI::{
-            Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_SMALLICON, ShellExecuteW},
+            Shell::{SHFILEINFOW, SHGFI_ICON, SHGFI_SMALLICON, SHGetFileInfoW, ShellExecuteW},
             WindowsAndMessaging::{
                 BM_SETIMAGE, BS_ICON, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW,
-                DestroyIcon, DispatchMessageW, GetMessageW, HMENU, IMAGE_ICON, MSG, PostQuitMessage,
-                RegisterClassW, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SendMessageW, ShowWindow,
-                TranslateMessage, WINDOW_EX_STYLE, WM_COMMAND, WM_DESTROY, WNDCLASSW, WS_CHILD,
-                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_TABSTOP, WS_VISIBLE,
+                DestroyIcon, DispatchMessageW, GetMessageW, HMENU, IMAGE_ICON, MSG,
+                PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SendMessageW,
+                ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WM_COMMAND, WM_DESTROY, WNDCLASSW,
+                WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_TABSTOP, WS_VISIBLE,
             },
         },
     },
@@ -126,7 +129,10 @@ fn fallback_apps() -> Vec<AppShortcut> {
     ]
 }
 
-unsafe fn create_app_buttons(parent: HWND, instance: HINSTANCE) -> windows::core::Result<Vec<windows::Win32::Foundation::HICON>> {
+unsafe fn create_app_buttons(
+    parent: HWND,
+    instance: HINSTANCE,
+) -> windows::core::Result<Vec<windows::Win32::Foundation::HICON>> {
     let apps = APP_SHORTCUTS.get().map_or(&[][..], Vec::as_slice);
     let count = apps.len() as i32;
     let total_width = count * BUTTON_SIZE + count.saturating_sub(1) * BUTTON_GAP;
@@ -140,16 +146,57 @@ unsafe fn create_app_buttons(parent: HWND, instance: HINSTANCE) -> windows::core
         let icon_path = to_wide(&app.path.to_string_lossy());
         let mut file_info = SHFILEINFOW::default();
         let icon = unsafe {
-            if SHGetFileInfoW(PCWSTR(icon_path.as_ptr()), FILE_FLAGS_AND_ATTRIBUTES(0), Some(&mut file_info), std::mem::size_of::<SHFILEINFOW>() as u32, SHGFI_ICON | SHGFI_SMALLICON) != 0 && !file_info.hIcon.is_invalid() {
+            if SHGetFileInfoW(
+                PCWSTR(icon_path.as_ptr()),
+                FILE_FLAGS_AND_ATTRIBUTES(0),
+                Some(&mut file_info),
+                std::mem::size_of::<SHFILEINFOW>() as u32,
+                SHGFI_ICON | SHGFI_SMALLICON,
+            ) != 0
+                && !file_info.hIcon.is_invalid()
+            {
                 Some(file_info.hIcon)
-            } else { None }
+            } else {
+                None
+            }
         };
-        let style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | if icon.is_some() { BS_ICON } else { Default::default() };
+        let style = WS_CHILD
+            | WS_VISIBLE
+            | WS_TABSTOP
+            | if icon.is_some() {
+                BS_ICON
+            } else {
+                Default::default()
+            };
         let button = unsafe {
-            CreateWindowExW(WINDOW_EX_STYLE::default(), w!("BUTTON"), if icon.is_some() { PCWSTR::null() } else { PCWSTR(label_wide.as_ptr()) }, style, start_x + index as i32 * (BUTTON_SIZE + BUTTON_GAP), 6, BUTTON_SIZE, BUTTON_SIZE, Some(parent), Some(HMENU(id as usize as *mut std::ffi::c_void)), Some(instance), None)?
+            CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("BUTTON"),
+                if icon.is_some() {
+                    PCWSTR::null()
+                } else {
+                    PCWSTR(label_wide.as_ptr())
+                },
+                style,
+                start_x + index as i32 * (BUTTON_SIZE + BUTTON_GAP),
+                6,
+                BUTTON_SIZE,
+                BUTTON_SIZE,
+                Some(parent),
+                Some(HMENU(id as usize as *mut std::ffi::c_void)),
+                Some(instance),
+                None,
+            )?
         };
         if let Some(icon) = icon {
-            unsafe { SendMessageW(button, BM_SETIMAGE, WPARAM(IMAGE_ICON as usize), LPARAM(icon.0 as isize)); }
+            unsafe {
+                SendMessageW(
+                    button,
+                    BM_SETIMAGE,
+                    WPARAM(IMAGE_ICON as usize),
+                    LPARAM(icon.0 as isize),
+                );
+            }
             icons.push(icon);
         }
     }
