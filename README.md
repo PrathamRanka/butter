@@ -2,11 +2,13 @@
 
 A native Windows 11 floating dock, built in Rust.
 
-Butter is being developed as a safe, incremental desktop-shell companion. During Phase 1 it runs beside the Windows taskbar and does not hide, replace, or modify it.
+Butter is a lightweight desktop companion. It runs alongside the Windows taskbar and does not hide, replace, or modify it.
 
-## Status
+## Current status
 
-**Phase 1: foundation and floating dock prototype.** The initial workspace establishes the native Win32 application, deterministic layout primitives, formatting, linting, tests, and CI. Application discovery, launching, hover interactions, and multi-monitor behavior are future Phase 1 work.
+**Phase 1: interactive dock prototype.** Butter creates a frameless, always-on-top dock and discovers shortcuts from the current-user and all-users Start Menu. Clicking a dock button opens its shortcut through the Windows shell. If no shortcuts are found, a small Explorer, Notepad, and Terminal fallback set is shown.
+
+The current controls use native Windows buttons. Custom icon rendering, running-app indicators, hover magnification, window previews, drag reordering, settings persistence, and multi-monitor support are not implemented yet.
 
 ## Requirements
 
@@ -15,6 +17,8 @@ Butter is being developed as a safe, incremental desktop-shell companion. During
 - Visual Studio C++ Build Tools with the Windows SDK.
 
 ## Build and test
+
+Run these commands from the repository root:
 
 ```powershell
 cargo build --workspace
@@ -27,6 +31,6 @@ cargo run -p butter-app
 ## Workspace
 
 - `butter-core`: platform-independent dock layout model and unit tests.
-- `butter-app`: native Windows entry point and window setup.
+- `butter-app`: Windows windowing, Start Menu shortcut discovery, and shell launching.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ROADMAP.md](docs/ROADMAP.md).

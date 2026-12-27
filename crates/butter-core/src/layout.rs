@@ -28,7 +28,11 @@ pub struct DockMetrics {
 
 impl Default for DockMetrics {
     fn default() -> Self {
-        Self { width: 560.0, height: 76.0, edge_inset: 18.0 }
+        Self {
+            width: 560.0,
+            height: 76.0,
+            edge_inset: 18.0,
+        }
     }
 }
 
@@ -41,7 +45,10 @@ pub struct DockLayout {
 
 impl Default for DockLayout {
     fn default() -> Self {
-        Self { position: DockPosition::Bottom, metrics: DockMetrics::default() }
+        Self {
+            position: DockPosition::Bottom,
+            metrics: DockMetrics::default(),
+        }
     }
 }
 
@@ -51,12 +58,22 @@ impl DockLayout {
     /// Returns `None` when the work area or requested dimensions are invalid.
     #[must_use]
     pub fn calculate(self, work_area: Rect) -> Option<Rect> {
-        let values = [work_area.x, work_area.y, work_area.width, work_area.height,
-            self.metrics.width, self.metrics.height, self.metrics.edge_inset];
+        let values = [
+            work_area.x,
+            work_area.y,
+            work_area.width,
+            work_area.height,
+            self.metrics.width,
+            self.metrics.height,
+            self.metrics.edge_inset,
+        ];
         if values.iter().any(|value| !value.is_finite())
-            || work_area.width <= 0.0 || work_area.height <= 0.0
-            || self.metrics.width <= 0.0 || self.metrics.height <= 0.0
-            || self.metrics.edge_inset < 0.0 || self.metrics.width > work_area.width
+            || work_area.width <= 0.0
+            || work_area.height <= 0.0
+            || self.metrics.width <= 0.0
+            || self.metrics.height <= 0.0
+            || self.metrics.edge_inset < 0.0
+            || self.metrics.width > work_area.width
             || self.metrics.height + self.metrics.edge_inset > work_area.height
         {
             return None;
@@ -64,11 +81,17 @@ impl DockLayout {
 
         let x = work_area.x + (work_area.width - self.metrics.width) / 2.0;
         let y = match self.position {
-            DockPosition::Bottom => work_area.y + work_area.height
-                - self.metrics.height - self.metrics.edge_inset,
+            DockPosition::Bottom => {
+                work_area.y + work_area.height - self.metrics.height - self.metrics.edge_inset
+            }
             DockPosition::Top => work_area.y + self.metrics.edge_inset,
         };
-        Some(Rect { x, y, width: self.metrics.width, height: self.metrics.height })
+        Some(Rect {
+            x,
+            y,
+            width: self.metrics.width,
+            height: self.metrics.height,
+        })
     }
 }
 
@@ -76,7 +99,12 @@ impl DockLayout {
 mod tests {
     use super::*;
 
-    const WORK_AREA: Rect = Rect { x: 0.0, y: 0.0, width: 1920.0, height: 1080.0 };
+    const WORK_AREA: Rect = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 1920.0,
+        height: 1080.0,
+    };
 
     #[test]
     fn default_layout_centers_dock_at_bottom() {
@@ -89,7 +117,10 @@ mod tests {
 
     #[test]
     fn top_layout_respects_edge_inset() {
-        let layout = DockLayout { position: DockPosition::Top, ..DockLayout::default() };
+        let layout = DockLayout {
+            position: DockPosition::Top,
+            ..DockLayout::default()
+        };
         let rect = layout.calculate(WORK_AREA).unwrap();
         assert_eq!(rect.y, 18.0);
         assert_eq!(rect.x + rect.width / 2.0, 960.0);
@@ -97,28 +128,46 @@ mod tests {
 
     #[test]
     fn layout_centers_inside_nonzero_work_area() {
-        let area = Rect { x: 100.0, y: 40.0, width: 1600.0, height: 900.0 };
+        let area = Rect {
+            x: 100.0,
+            y: 40.0,
+            width: 1600.0,
+            height: 900.0,
+        };
         let rect = DockLayout::default().calculate(area).unwrap();
         assert_eq!(rect.x + rect.width / 2.0, 900.0);
     }
 
     #[test]
     fn rejects_non_finite_geometry() {
-        let invalid = Rect { width: f32::NAN, ..WORK_AREA };
+        let invalid = Rect {
+            width: f32::NAN,
+            ..WORK_AREA
+        };
         assert!(DockLayout::default().calculate(invalid).is_none());
     }
 
     #[test]
     fn rejects_dock_larger_than_work_area() {
-        let layout = DockLayout { metrics: DockMetrics { width: 2_000.0,
-            ..DockMetrics::default() }, ..DockLayout::default() };
+        let layout = DockLayout {
+            metrics: DockMetrics {
+                width: 2_000.0,
+                ..DockMetrics::default()
+            },
+            ..DockLayout::default()
+        };
         assert!(layout.calculate(WORK_AREA).is_none());
     }
 
     #[test]
     fn rejects_negative_edge_inset() {
-        let layout = DockLayout { metrics: DockMetrics { edge_inset: -1.0,
-            ..DockMetrics::default() }, ..DockLayout::default() };
+        let layout = DockLayout {
+            metrics: DockMetrics {
+                edge_inset: -1.0,
+                ..DockMetrics::default()
+            },
+            ..DockLayout::default()
+        };
         assert!(layout.calculate(WORK_AREA).is_none());
     }
 }
