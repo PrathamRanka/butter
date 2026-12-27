@@ -6,11 +6,13 @@ Butter is a lightweight desktop companion. It runs alongside the Windows taskbar
 
 ## Current status
 
-**Phase 1: interactive dock prototype.** Butter creates a frameless, always-on-top dock and discovers shortcuts from the current-user and all-users Start Menu. Clicking a dock button opens its shortcut through the Windows shell. If no shortcuts are found, a small Explorer, Notepad, and Terminal fallback set is shown.
+**Phase 1: interactive dock prototype.** Butter creates a frameless, always-on-top dock, discovers Start Menu shortcuts, and launches them through the Windows shell. It falls back to Explorer, Notepad, and Terminal when no shortcuts are found.
 
-The dock uses a rounded dark surface with evenly spaced app-icon buttons. Icons are extracted from Start Menu shortcuts through the Windows Shell, with text labels as a fallback when icon extraction fails. Further custom control styling, running-app indicators, hover magnification, window previews, drag reordering, settings persistence, and multi-monitor support are not implemented yet.
+The dock uses a rounded dark surface with compact app-icon buttons. Preferences are stored in `%APPDATA%/Butter/preferences.json`. Butter restores the saved app order and top/bottom edge position. At startup it selects the monitor containing the foreground window.
 
-The visual direction for future work is documented in [docs/DESIGN.md](docs/DESIGN.md). It prioritizes a quiet, native Windows feel over decorative effects.
+Hover magnification, window previews, live running-app indicators, interactive drag reordering, full per-monitor DPI adaptation, installer validation, and manual Windows 11 testing remain incomplete. See [docs/ROADMAP.md](docs/ROADMAP.md) for the current acceptance gate.
+
+The visual direction is documented in [docs/DESIGN.md](docs/DESIGN.md). It favors a quiet, native Windows feel over decorative effects.
 
 ## Requirements
 
@@ -32,8 +34,8 @@ cargo run -p butter-app
 
 ## Workspace
 
-- `butter-core`: platform-independent dock layout model and unit tests.
-- `butter-app`: Windows windowing, Start Menu shortcut discovery, and shell launching.
+- `butter-core`: platform-independent dock layout and preference models with unit tests.
+- `butter-app`: Windows windowing, Start Menu shortcut discovery, settings persistence, and shell launching.
 
 ## Project guides
 
