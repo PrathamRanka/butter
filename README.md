@@ -9,6 +9,7 @@ Butter is a lightweight desktop companion. It runs alongside the Windows taskbar
 **Phase 1: interactive dock prototype.** Butter creates a frameless, always-on-top dock, discovers Start Menu shortcuts, and launches them through the Windows shell. It falls back to Explorer, Notepad, and Terminal when no shortcuts are found.
 
 The dock uses a rounded dark surface with compact app-icon buttons. Preferences are stored in `%APPDATA%/Butter/preferences.json`. Butter restores the saved app order and top/bottom edge position. At startup it selects the monitor containing the foreground window.
+If Windows cannot launch a selected shortcut, Butter now displays the shell error instead of failing silently.
 
 Hover magnification, window previews, live running-app indicators, interactive drag reordering, full per-monitor DPI adaptation, installer validation, and manual Windows 11 testing remain incomplete. See [docs/ROADMAP.md](docs/ROADMAP.md) for the current acceptance gate.
 
