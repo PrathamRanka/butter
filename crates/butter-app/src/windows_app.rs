@@ -49,7 +49,7 @@ pub fn run() -> windows::core::Result<()> {
         let class = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(window_proc),
-            hInstance: instance.into(),
+            hInstance: instance,
             hbrBackground: background,
             lpszClassName: WINDOW_CLASS,
             ..Default::default()
