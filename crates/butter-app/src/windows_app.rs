@@ -5,7 +5,7 @@ use butter_core::{DockLayout, Rect};
 use windows::{
     core::{w, PCWSTR},
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM},
         Graphics::Gdi::{
             CreateSolidBrush, DeleteObject, GetMonitorInfoW, MonitorFromPoint, MONITORINFO,
             MONITOR_DEFAULTTONEAREST,
@@ -44,7 +44,7 @@ pub fn run() -> windows::core::Result<()> {
     // The background brush and registered window class are process-lifetime resources.
     // The brush is released after the message loop exits.
     unsafe {
-        let instance = GetModuleHandleW(None)?;
+        let instance: HINSTANCE = GetModuleHandleW(None)?.into();
         let background = CreateSolidBrush(windows::Win32::Foundation::COLORREF(0x00221f2d));
         let class = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
@@ -83,9 +83,9 @@ pub fn run() -> windows::core::Result<()> {
             dock.y.round() as i32,
             DOCK_WIDTH,
             dock.height.round() as i32,
-            HWND::default(),
             None,
-            instance,
+            None,
+            Some(instance),
             None,
         )?;
 
@@ -93,7 +93,7 @@ pub fn run() -> windows::core::Result<()> {
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
 
         let mut message = MSG::default();
-        while GetMessageW(&mut message, HWND::default(), 0, 0).as_bool() {
+        while GetMessageW(&mut message, None, 0, 0).as_bool() {
             let _ = TranslateMessage(&message);
             DispatchMessageW(&message);
         }
@@ -123,7 +123,7 @@ fn fallback_apps() -> Vec<AppShortcut> {
 
 unsafe fn create_app_buttons(
     parent: HWND,
-    instance: windows::Win32::Foundation::HINSTANCE,
+    instance: HINSTANCE,
 ) -> windows::core::Result<()> {
     let apps = APP_SHORTCUTS.get().map_or(&[][..], Vec::as_slice);
     let count = apps.len() as i32;
@@ -146,9 +146,9 @@ unsafe fn create_app_buttons(
                 14,
                 BUTTON_WIDTH,
                 BUTTON_HEIGHT,
-                parent,
+                Some(parent),
                 Some(HMENU(id as isize)),
-                instance,
+                Some(instance),
                 None,
             )?;
         }
@@ -202,7 +202,7 @@ unsafe extern "system" fn window_proc(
                 // ShellExecuteW opens the Start Menu shortcut using the registered handler.
                 unsafe {
                     let _ = ShellExecuteW(
-                        hwnd,
+                        Some(hwnd),
                         w!("open"),
                         PCWSTR(path.as_ptr()),
                         PCWSTR::null(),
