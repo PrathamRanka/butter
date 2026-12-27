@@ -33,4 +33,9 @@ cargo run -p butter-app
 - `butter-core`: platform-independent dock layout model and unit tests.
 - `butter-app`: Windows windowing, Start Menu shortcut discovery, and shell launching.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+## Project guides
+
+- [AGENTS.md](AGENTS.md): required instructions for coding agents.
+- [DEVELOPMENT.md](DEVELOPMENT.md): architecture, engineering standards, lifecycle, and validation.
+- [CONTRIBUTING.md](CONTRIBUTING.md): contribution and pull-request process.
+- [docs/ROADMAP.md](docs/ROADMAP.md): product phases and verified progress.
