@@ -17,12 +17,10 @@ pub struct AppShortcut {
 /// Finds shortcuts in the current-user and all-users Start Menu folders.
 pub fn discover_start_menu_apps() -> Vec<AppShortcut> {
     let roots = [
-        std::env::var_os("APPDATA").map(|value| {
-            PathBuf::from(value).join("Microsoft/Windows/Start Menu/Programs")
-        }),
-        std::env::var_os("PROGRAMDATA").map(|value| {
-            PathBuf::from(value).join("Microsoft/Windows/Start Menu/Programs")
-        }),
+        std::env::var_os("APPDATA")
+            .map(|value| PathBuf::from(value).join("Microsoft/Windows/Start Menu/Programs")),
+        std::env::var_os("PROGRAMDATA")
+            .map(|value| PathBuf::from(value).join("Microsoft/Windows/Start Menu/Programs")),
     ];
 
     discover_from_roots(roots.into_iter().flatten())
