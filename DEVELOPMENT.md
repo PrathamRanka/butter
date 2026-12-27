@@ -12,13 +12,13 @@ Do not describe planned work as implemented. In particular, further custom contr
 
 ## 2. Repository structure
 
-| Path | Responsibility |
-| --- | --- |
-| `crates/butter-core` | Platform-independent dock models, geometry, and unit tests. |
-| `crates/butter-app` | Desktop application entry point and Windows-specific application behavior. |
-| `docs/ROADMAP.md` | Product phases, current completion state, and planned work. |
-| `scripts/auto-format.sh` | Formatter invoked by GitHub Actions after pushes. |
-| `.github/workflows/ci.yml` | Automatic formatting and cross-platform Rust validation. |
+| Path                       | Responsibility                                                             |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `crates/butter-core`       | Platform-independent dock models, geometry, and unit tests.                |
+| `crates/butter-app`        | Desktop application entry point and Windows-specific application behavior. |
+| `docs/ROADMAP.md`          | Product phases, current completion state, and planned work.                |
+| `scripts/auto-format.sh`   | Formatter invoked by GitHub Actions after pushes.                          |
+| `.github/workflows/ci.yml` | Automatic formatting and cross-platform Rust validation.                   |
 
 This table is a starting map, not a substitute for inspecting the actual files. Update it when the repository structure changes.
 
