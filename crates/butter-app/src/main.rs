@@ -1,3 +1,5 @@
+mod app_discovery;
+
 #[cfg(windows)]
 mod windows_app;
 
