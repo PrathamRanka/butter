@@ -1,13 +1,13 @@
-use std::sync::OnceLock;
+use std::{fs, path::PathBuf, sync::OnceLock};
 
 use crate::app_discovery::{AppShortcut, button_label, discover_start_menu_apps};
-use butter_core::{DockLayout, Rect};
+use butter_core::{DockLayout, DockMetrics, DockPreferences, Rect};
 use windows::{
     Win32::{
         Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM},
         Graphics::Gdi::{
             CreateRoundRectRgn, CreateSolidBrush, DeleteObject, GetMonitorInfoW,
-            MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, SetWindowRgn,
+            MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, SetWindowRgn,
         },
         Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES,
         System::{
@@ -18,11 +18,11 @@ use windows::{
             Shell::{SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGetFileInfoW, ShellExecuteW},
             WindowsAndMessaging::{
                 BM_SETIMAGE, BS_ICON, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW,
-                DestroyIcon, DispatchMessageW, GetMessageW, HICON, HMENU, IMAGE_ICON, MSG,
-                PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SendMessageW,
-                ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_COMMAND,
-                WM_DESTROY, WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
-                WS_TABSTOP, WS_VISIBLE,
+                DestroyIcon, DispatchMessageW, GetForegroundWindow, GetMessageW, HICON, HMENU,
+                IMAGE_ICON, MSG, PostQuitMessage, RegisterClassW, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
+                SendMessageW, ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE,
+                WM_COMMAND, WM_DESTROY, WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+                WS_POPUP, WS_TABSTOP, WS_VISIBLE,
             },
         },
     },
@@ -44,6 +44,24 @@ pub fn run() -> windows::core::Result<()> {
     if apps.is_empty() {
         apps = fallback_apps();
     }
+
+    let mut preferences = load_preferences();
+    if preferences.app_order.is_empty() {
+        preferences.app_order = apps.iter().map(|app| app.name.clone()).collect();
+    }
+    let discovered_names: Vec<String> = apps.iter().map(|app| app.name.clone()).collect();
+    let ordered_names: Vec<String> = preferences
+        .ordered_apps(&discovered_names)
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    apps.sort_by_key(|app| {
+        ordered_names
+            .iter()
+            .position(|name| name.eq_ignore_ascii_case(&app.name))
+            .unwrap_or(usize::MAX)
+    });
+    save_preferences(&preferences);
     let _ = APP_SHORTCUTS.set(apps);
 
     // The background brush and registered window class are process-lifetime resources.
@@ -65,12 +83,19 @@ pub fn run() -> windows::core::Result<()> {
             return Err(windows::core::Error::from_win32());
         }
 
-        let monitor = MonitorFromPoint(
-            windows::Win32::Foundation::POINT { x: 0, y: 0 },
-            MONITOR_DEFAULTTONEAREST,
-        );
+        // Place Butter on the monitor containing the foreground window at startup.
+        let foreground = GetForegroundWindow();
+        let monitor = MonitorFromWindow(foreground, MONITOR_DEFAULTTONEAREST);
         let work_area = monitor_work_area(monitor)?;
-        let dock = DockLayout::default()
+        let layout = DockLayout {
+            position: preferences.position,
+            metrics: DockMetrics {
+                width: DOCK_WIDTH as f32,
+                edge_inset: preferences.edge_inset,
+                ..DockMetrics::default()
+            },
+        };
+        let dock = layout
             .calculate(Rect {
                 x: work_area.left as f32,
                 y: work_area.top as f32,
@@ -126,6 +151,53 @@ pub fn run() -> windows::core::Result<()> {
     }
 
     Ok(())
+}
+
+fn preferences_path() -> Option<PathBuf> {
+    std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .map(|path| path.join("Butter").join("preferences.json"))
+}
+
+fn load_preferences() -> DockPreferences {
+    let Some(path) = preferences_path() else {
+        return DockPreferences::default();
+    };
+    let Ok(contents) = fs::read_to_string(path) else {
+        return DockPreferences::default();
+    };
+    match serde_json::from_str::<DockPreferences>(&contents) {
+        Ok(preferences) if preferences.is_valid() => preferences,
+        Ok(_) => {
+            eprintln!("Butter preferences contain invalid values. Using defaults.");
+            DockPreferences::default()
+        }
+        Err(error) => {
+            eprintln!("Could not parse Butter preferences: {error}. Using defaults.");
+            DockPreferences::default()
+        }
+    }
+}
+
+fn save_preferences(preferences: &DockPreferences) {
+    let Some(path) = preferences_path() else {
+        return;
+    };
+    let Some(directory) = path.parent() else {
+        return;
+    };
+    if let Err(error) = fs::create_dir_all(directory) {
+        eprintln!("Could not create the Butter settings directory: {error}");
+        return;
+    }
+    match serde_json::to_string_pretty(preferences) {
+        Ok(contents) => {
+            if let Err(error) = fs::write(path, contents) {
+                eprintln!("Could not save Butter preferences: {error}");
+            }
+        }
+        Err(error) => eprintln!("Could not serialize Butter preferences: {error}"),
+    }
 }
 
 fn fallback_apps() -> Vec<AppShortcut> {
@@ -231,7 +303,7 @@ fn monitor_work_area(
         ..Default::default()
     };
 
-    // monitor is a valid handle returned by MonitorFromPoint above.
+    // monitor is a valid handle returned by MonitorFromWindow above.
     unsafe {
         GetMonitorInfoW(monitor, &mut info).ok()?;
     }
