@@ -10,6 +10,8 @@ Butter is a lightweight desktop companion. It runs alongside the Windows taskbar
 
 The dock uses a rounded dark surface with evenly spaced app-icon buttons. Icons are extracted from Start Menu shortcuts through the Windows Shell, with text labels as a fallback when icon extraction fails. Further custom control styling, running-app indicators, hover magnification, window previews, drag reordering, settings persistence, and multi-monitor support are not implemented yet.
 
+The visual direction for future work is documented in [docs/DESIGN.md](docs/DESIGN.md). It prioritizes a quiet, native Windows feel over decorative effects.
+
 ## Requirements
 
 - Windows 11 x64 for the native application.
@@ -39,3 +41,4 @@ cargo run -p butter-app
 - [DEVELOPMENT.md](DEVELOPMENT.md): architecture, engineering standards, lifecycle, and validation.
 - [CONTRIBUTING.md](CONTRIBUTING.md): contribution and pull-request process.
 - [docs/ROADMAP.md](docs/ROADMAP.md): product phases and verified progress.
+- [docs/DESIGN.md](docs/DESIGN.md): visual direction and interaction principles.
